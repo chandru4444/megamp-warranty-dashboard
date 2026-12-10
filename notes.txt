@@ -1,0 +1,10 @@
+NOTES
+
+What I would add with more time
+- Connect the dashboard to the backend in proposal.pdf. Right now changes reset on page reload.
+- Login and roles, so only a manager can approve or reject.
+- A form to raise a new claim, with serial number validation and photo upload.
+- Confirmation before Approve/Reject, a reason for rejection, and a history of each claim.
+- Column sorting, pagination and CSV export.
+- Automated tests for the status workflow, search and filter.
+

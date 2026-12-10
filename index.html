@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Megamp | Battery Warranty Claims</title>
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #ffffff; --text: #17212b; --muted: #5b6773; --line: #dde3e9;
+    --new: #1d5fd1; --inspection: #9a5b00; --approved: #18753c; --rejected: #b3261e;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+  header { background: #101c2c; color: #fff; padding: 18px 24px; }
+  header h1 { margin: 0; font-size: 1.3rem; }
+  header p { margin: 4px 0 0; color: #b9c6d6; font-size: .9rem; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 16px; }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-top: 4px solid var(--accent, #101c2c);
+          border-radius: 8px; padding: 14px 16px; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+  .card[aria-pressed="true"] { outline: 2px solid var(--accent, #101c2c); }
+  .card span { display: block; color: var(--muted); font-size: .85rem; }
+  .card strong { font-size: 1.8rem; }
+
+  .toolbar { display: flex; flex-wrap: wrap; gap: 12px; margin: 20px 0 12px; }
+  .toolbar input, .toolbar select { font: inherit; padding: 9px 12px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+  .toolbar input { flex: 1; min-width: 220px; }
+
+  .table-wrap { background: var(--card); border: 1px solid var(--line); border-radius: 8px; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  th, td { padding: 11px 14px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { background: #f9fafb; color: var(--muted); font-weight: 600; }
+  tr:last-child td { border-bottom: 0; }
+
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: .8rem; font-weight: 600;
+           color: var(--accent); border: 1px solid var(--accent); }
+  .New { --accent: var(--new); }
+  .Inspection { --accent: var(--inspection); }
+  .Approved { --accent: var(--approved); }
+  .Rejected { --accent: var(--rejected); }
+
+  .action { font: inherit; font-size: .82rem; padding: 5px 12px; margin-right: 6px; border-radius: 6px;
+            border: 1px solid var(--accent); background: #fff; color: var(--accent); cursor: pointer; }
+  .action:hover { background: var(--accent); color: #fff; }
+  .done { color: var(--muted); }
+  .empty { text-align: center; color: var(--muted); padding: 28px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Battery Warranty Claims</h1>
+  <p>Megamp staff dashboard (sample data)</p>
+</header>
+
+<main>
+  <section class="cards" id="cards" aria-label="Claim summary"></section>
+
+  <div class="toolbar">
+    <input type="search" id="search" placeholder="Search by claim number or serial" aria-label="Search by claim number or serial">
+    <select id="statusFilter" aria-label="Filter by status"></select>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Claim No</th><th>Serial</th><th>Model</th><th>City</th><th>Date</th><th>Status</th><th>Action</th></tr>
+      </thead>
+      <tbody id="claimRows"></tbody>
+    </table>
+  </div>
+</main>
+
+<script>
+  // ---- Sample data (all made up) ----
+  const claims = [
+    ["WC-1001", "MB12-240518-0042", "MB-12V-100Ah", "Mysuru",     "2026-11-28", "Inspection"],
+    ["WC-1002", "MB12-240602-0117", "MB-12V-150Ah", "Bengaluru",  "2026-11-29", "New"],
+    ["WC-1003", "MB48-231110-0008", "MB-48V-100Ah", "Hubballi",   "2026-11-30", "Approved"],
+    ["WC-1004", "MB12-240315-0231", "MB-12V-100Ah", "Mangaluru",  "2026-12-01", "Rejected"],
+    ["WC-1005", "MB24-240109-0054", "MB-24V-100Ah", "Belagavi",   "2026-12-01", "New"],
+    ["WC-1006", "MB12-240722-0310", "MB-12V-200Ah", "Mysuru",     "2026-12-02", "Inspection"],
+    ["WC-1007", "MB48-240221-0019", "MB-48V-100Ah", "Chennai",    "2026-12-02", "Approved"],
+    ["WC-1008", "MB12-240808-0402", "MB-12V-150Ah", "Tumakuru",   "2026-12-03", "New"],
+    ["WC-1009", "MB24-231205-0077", "MB-24V-100Ah", "Davanagere", "2026-12-04", "Inspection"],
+    ["WC-1010", "MB12-240411-0158", "MB-12V-100Ah", "Hyderabad",  "2026-12-05", "Approved"],
+    ["WC-1011", "MB12-240930-0521", "MB-12V-200Ah", "Bengaluru",  "2026-12-06", "New"],
+    ["WC-1012", "MB48-240614-0033", "MB-48V-100Ah", "Pune",       "2026-12-07", "Rejected"],
+    ["WC-1013", "MB12-240126-0089", "MB-12V-150Ah", "Shivamogga", "2026-12-08", "Inspection"],
+    ["WC-1014", "MB24-240503-0146", "MB-24V-100Ah", "Kochi",      "2026-12-09", "New"],
+    ["WC-1015", "MB12-241015-0604", "MB-12V-100Ah", "Mysuru",     "2026-12-10", "New"],
+  ].map(([claimNo, serial, model, city, date, status]) => ({ claimNo, serial, model, city, date, status }));
+
+  // ---- Workflow: New -> Inspection -> Approved or Rejected ----
+  const STATUSES = ["New", "Inspection", "Approved", "Rejected"];
+  const NEXT_STEPS = {
+    New:        [{ label: "Start inspection", to: "Inspection" }],
+    Inspection: [{ label: "Approve", to: "Approved" }, { label: "Reject", to: "Rejected" }],
+    Approved:   [],
+    Rejected:   [],
+  };
+
+  const cardsEl = document.getElementById("cards");
+  const rowsEl = document.getElementById("claimRows");
+  const searchEl = document.getElementById("search");
+  const filterEl = document.getElementById("statusFilter");
+
+  filterEl.innerHTML = ["All", ...STATUSES]
+    .map(s => `<option value="${s}">${s === "All" ? "All statuses" : s}</option>`)
+    .join("");
+
+  function renderCards() {
+    cardsEl.innerHTML = ["All", ...STATUSES].map(status => {
+      const count = status === "All" ? claims.length : claims.filter(c => c.status === status).length;
+      return `<button class="card ${status}" data-status="${status}" aria-pressed="${filterEl.value === status}">
+                <span>${status === "All" ? "Total claims" : status}</span><strong>${count}</strong>
+              </button>`;
+    }).join("");
+  }
+
+  function visibleClaims() {
+    const query = searchEl.value.trim().toLowerCase();
+    return claims.filter(c =>
+      (filterEl.value === "All" || c.status === filterEl.value) &&
+      (c.claimNo.toLowerCase().includes(query) || c.serial.toLowerCase().includes(query))
+    );
+  }
+
+  function actionButtons(claim) {
+    const steps = NEXT_STEPS[claim.status];
+    if (!steps.length) return `<span class="done">Closed</span>`;
+    return steps.map(step =>
+      `<button class="action ${step.to}" data-claim="${claim.claimNo}" data-to="${step.to}">${step.label}</button>`
+    ).join("");
+  }
+
+  // The data is hard-coded, so innerHTML is safe here. Escape values if they ever come from users.
+  function renderTable() {
+    const list = visibleClaims();
+    rowsEl.innerHTML = list.length
+      ? list.map(c => `<tr>
+          <td><strong>${c.claimNo}</strong></td><td>${c.serial}</td><td>${c.model}</td>
+          <td>${c.city}</td><td>${c.date}</td>
+          <td><span class="badge ${c.status}">${c.status}</span></td>
+          <td>${actionButtons(c)}</td>
+        </tr>`).join("")
+      : `<tr><td colspan="7" class="empty">No claims match your search.</td></tr>`;
+  }
+
+  function render() {
+    renderCards();
+    renderTable();
+  }
+
+  // ---- Events ----
+  searchEl.addEventListener("input", renderTable);
+  filterEl.addEventListener("change", render);
+
+  cardsEl.addEventListener("click", event => {
+    const card = event.target.closest(".card");
+    if (!card) return;
+    filterEl.value = card.dataset.status;
+    render();
+  });
+
+  rowsEl.addEventListener("click", event => {
+    const button = event.target.closest(".action");
+    if (!button) return;
+    claims.find(c => c.claimNo === button.dataset.claim).status = button.dataset.to;
+    render();
+  });
+
+  render();
+</script>
+</body>
+</html>
